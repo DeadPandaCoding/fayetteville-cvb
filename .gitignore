@@ -1,0 +1,14 @@
+node_modules
+/.pnp
+.pnp.js
+/.next/
+/out/
+/build
+.env
+.env.local
+.env.*.local
+*.tsbuildinfo
+.DS_Store
+.vercel
+supabase/.branches
+supabase/.temp
