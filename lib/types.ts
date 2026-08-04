@@ -1,4 +1,4 @@
-// Supabase Database types - keep in sync with supabase/migrations/0001_init.sql
+﻿// Supabase Database types - keep in sync with supabase/migrations/0001_init.sql
 
 export type UserRole = "planner" | "venue_manager" | "cvb_admin";
 
@@ -8,7 +8,7 @@ export type RequestStatus =
   | "confirmed"
   | "declined";
 
-export type VenueResponseStatus = "pending" | "accepted" | "declined";
+export type VenueResponseStatus = "pending" | "accepted" | "declined" | "tentative";
 
 export interface Profile {
   id: string;
@@ -47,6 +47,30 @@ export interface RequestVenue {
   venue_id: string;
   status: VenueResponseStatus;
   responded_at: string | null;
+}
+
+export type CalendarProvider = "google" | "apple" | "other";
+export type SyncStatus = "never_synced" | "ok" | "error";
+
+export interface VenueCalendarFeed {
+  id: string;
+  venue_id: string;
+  ics_url: string;
+  provider: CalendarProvider;
+  last_synced_at: string | null;
+  last_sync_status: SyncStatus;
+  last_sync_error: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface VenueBusyBlock {
+  id: string;
+  venue_id: string;
+  starts_at: string;
+  ends_at: string;
+  external_uid: string;
+  synced_at: string;
 }
 
 // Convenience composite types used by the UI.
@@ -134,8 +158,56 @@ export type Database = {
           }
         ];
       };
+      venue_calendar_feeds: {
+        Row: VenueCalendarFeed;
+        Insert: Omit<VenueCalendarFeed, "id" | "created_at" | "updated_at" | "last_synced_at" | "last_sync_status" | "last_sync_error"> & {
+          id?: string;
+          created_at?: string;
+          updated_at?: string;
+          last_synced_at?: string | null;
+          last_sync_status?: SyncStatus;
+          last_sync_error?: string | null;
+        };
+        Update: Partial<VenueCalendarFeed>;
+        Relationships: [
+          {
+            foreignKeyName: "venue_calendar_feeds_venue_id_fkey";
+            columns: ["venue_id"];
+            isOneToOne: true;
+            referencedRelation: "venues";
+            referencedColumns: ["id"];
+          }
+        ];
+      };
+      venue_busy_blocks: {
+        Row: VenueBusyBlock;
+        Insert: Omit<VenueBusyBlock, "id" | "synced_at"> & {
+          id?: string;
+          synced_at?: string;
+        };
+        Update: Partial<VenueBusyBlock>;
+        Relationships: [
+          {
+            foreignKeyName: "venue_busy_blocks_venue_id_fkey";
+            columns: ["venue_id"];
+            isOneToOne: false;
+            referencedRelation: "venues";
+            referencedColumns: ["id"];
+          }
+        ];
+      };
     };
-    Views: Record<string, never>;
+    Views: {
+      venue_calendar_status: {
+        Row: {
+          venue_id: string;
+          provider: CalendarProvider;
+          last_synced_at: string | null;
+          last_sync_status: SyncStatus;
+        };
+        Relationships: [];
+      };
+    };
     Functions: Record<string, never>;
     Enums: {
       user_role: UserRole;

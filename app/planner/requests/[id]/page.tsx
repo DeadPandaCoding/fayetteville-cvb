@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -20,7 +20,7 @@ export default async function PlannerRequestDetail({ params }: PageProps) {
   if (!request || request.planner_id !== user.id) notFound();
 
   const rvs = ((request.request_venues ?? []) as unknown) as Array<{
-    status: "pending" | "accepted" | "declined";
+    status: "pending" | "accepted" | "declined" | "tentative";
     responded_at: string | null;
     venue: { id: string; name: string; capacity: number } | null;
   }>;

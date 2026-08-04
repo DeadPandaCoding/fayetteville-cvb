@@ -14,11 +14,42 @@ A working v1 of the booking-request coordination tool for event planners, venue 
 | Sign up with role selection | DONE |
 | 5 seed venues (Crown Complex, Segra Stadium, ...) | DONE |
 | 3 sample requests (submitted, out_for_review, declined) | DONE |
+| Venue calendar sync (Google Calendar, Apple/iCloud, or any .ics feed) | DONE |
+| Availability pre-screen on the planner's "New request" form | DONE |
 | Mapbox view of venues | SKIPPED (v2) |
 | Email notifications | SKIPPED (v2) |
 | PDF export | SKIPPED (v2) |
 | Audit log of status changes | SKIPPED (v2) |
 | Realtime websocket updates (currently router.refresh() after each action) | SKIPPED (v2) |
+| Two-way sync (writing holds back into a venue's calendar) | SKIPPED (v2) |
+| Scheduled/background re-sync (currently manual "Sync now" only) | SKIPPED (v2) |
+
+## Calendar sync (Google / Apple / any .ics)
+
+Venue managers connect the calendar they already keep, at **Venue → Calendar sync**:
+
+- **Google Calendar:** Calendar Settings → your calendar → "Secret address in iCal format."
+- **Apple / iCloud Calendar:** Calendar app → share icon → turn on Public Calendar → copy the link
+  (swap `webcal://` for `https://`).
+- **Anything else** that can produce a standard `.ics` URL (Outlook, Tripleseat exports, etc.) works too.
+
+This is intentionally **one integration, not three** — every provider above just needs a URL fetched
+and parsed as iCalendar (RFC 5545), so there's no separate OAuth flow per provider.
+
+What it does and doesn't do:
+
+- Pulls only **busy/free date ranges** — never event titles, descriptions, or attendee info. The CVB
+  only needs Date + Status, so that's all we store (`venue_busy_blocks` has no title/description column
+  at all).
+- Feeds a **pre-screen only**. A planner sees "likely busy" / "no known conflicts" / "no calendar
+  connected" next to each venue on the request form before submitting — it never auto-confirms a
+  booking. The existing accept/decline workflow is still the final human confirmation step, matching
+  what the CVB said in interviews: accuracy over speed, a synced calendar alone isn't trusted as final.
+- **Manual "Sync now" for v1** — no scheduled background job yet (see roadmap). Re-syncing replaces
+  that venue's stored busy blocks with a fresh pull from the feed.
+- **Feed URLs are private.** They can embed a Google/iCloud access token, so only the owning venue
+  manager and CVB admins can read the raw `ics_url` (RLS-enforced). Planners only ever see the
+  computed busy/free result via a `venue_calendar_status` view, never the URL itself.
 
 ## Stack
 

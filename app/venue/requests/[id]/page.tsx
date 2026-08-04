@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -23,7 +23,6 @@ export default async function VenueRequestDetailPage({ params }: PageProps) {
   const requestId = params.id;
   const supabase = createClient();
 
-  // 1. Fetch request details by ID
   const { data: request, error: reqError } = await supabase
     .from("requests")
     .select("*")
@@ -34,7 +33,6 @@ export default async function VenueRequestDetailPage({ params }: PageProps) {
     notFound();
   }
 
-  // 2. Fetch the request_venue status row for this venue
   const { data: requestVenue } = await supabase
     .from("request_venues")
     .select("*")
@@ -42,7 +40,6 @@ export default async function VenueRequestDetailPage({ params }: PageProps) {
     .eq("venue_id", user.profile.venue_id)
     .single();
 
-  // 3. Fetch planner profile separately to prevent PostgREST schema cache relationship errors
   let planner: { full_name: string | null; email: string; company_name?: string | null; phone?: string | null } | null = null;
   if (request.planner_id) {
     const { data: plannerData } = await supabase
@@ -75,7 +72,6 @@ export default async function VenueRequestDetailPage({ params }: PageProps) {
           </div>
         </div>
 
-        {/* Details Section */}
         <div className="space-y-6">
           <div className="card space-y-4">
             <h2 className="text-lg font-semibold text-slate-900 border-b pb-2">Event Information</h2>
@@ -121,13 +117,13 @@ export default async function VenueRequestDetailPage({ params }: PageProps) {
             </div>
           </div>
 
-          {/* Action Panel */}
           {venueStatus === "pending" && (
             <div className="card bg-slate-50 border-slate-200 flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900">Respond to Request</h3>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  Accept or decline this booking request for your venue.
+                  Accept or decline outright, or place a tentative hold if you need more time to check
+                  before committing either way.
                 </p>
               </div>
               <div className="flex items-center gap-3">
@@ -146,10 +142,54 @@ export default async function VenueRequestDetailPage({ params }: PageProps) {
                   await respondToVenueAction({
                     request_id: requestId,
                     venue_id: user.profile.venue_id!,
+                    response: "tentative",
+                  });
+                }}>
+                  <button type="submit" className="btn-secondary text-xs px-4 py-2">Place Tentative Hold</button>
+                </form>
+                <form action={async () => {
+                  "use server";
+                  await respondToVenueAction({
+                    request_id: requestId,
+                    venue_id: user.profile.venue_id!,
                     response: "accepted",
                   });
                 }}>
                   <button type="submit" className="btn-primary text-xs px-4 py-2">Accept Request</button>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {venueStatus === "tentative" && (
+            <div className="card bg-amber-50 border-amber-200 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">Tentative hold in place</h3>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  This date is being held but not yet finalized. Confirm once you're sure, or release the
+                  hold if it's no longer needed.
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <form action={async () => {
+                  "use server";
+                  await respondToVenueAction({
+                    request_id: requestId,
+                    venue_id: user.profile.venue_id!,
+                    response: "declined",
+                  });
+                }}>
+                  <button type="submit" className="btn-danger text-xs px-4 py-2">Release Hold / Decline</button>
+                </form>
+                <form action={async () => {
+                  "use server";
+                  await respondToVenueAction({
+                    request_id: requestId,
+                    venue_id: user.profile.venue_id!,
+                    response: "accepted",
+                  });
+                }}>
+                  <button type="submit" className="btn-primary text-xs px-4 py-2">Confirm Booking</button>
                 </form>
               </div>
             </div>

@@ -1,4 +1,4 @@
-import { cn, statusLabel } from "@/lib/utils";
+﻿import { cn, statusLabel } from "@/lib/utils";
 
 type Variant = "default" | "success" | "warning" | "danger" | "info";
 
@@ -11,6 +11,7 @@ const STYLES: Record<string, Variant> = {
   // request_venue statuses
   pending: "warning",
   accepted: "success",
+  tentative: "info",
 };
 
 const VARIANT_CLASSES: Record<Variant, string> = {

@@ -11,11 +11,53 @@ interface VenueOption {
   amenities: string[];
 }
 
-export function NewRequestForm({ venues }: { venues: VenueOption[] }) {
+interface BusyRange {
+  starts_at: string;
+  ends_at: string;
+}
+
+interface NewRequestFormProps {
+  venues: VenueOption[];
+  busyByVenue?: Record<string, BusyRange[]>;
+  connectedVenueIds?: string[];
+}
+
+type Availability = "unconnected" | "clear" | "conflict";
+
+function checkAvailability(
+  venueId: string,
+  startDate: string,
+  endDate: string,
+  busyByVenue: Record<string, BusyRange[]>,
+  connected: Set<string>,
+): Availability | null {
+  if (!connected.has(venueId)) return "unconnected";
+  if (!startDate || !endDate) return null;
+  const reqStart = new Date(startDate).getTime();
+  const reqEnd = new Date(endDate).getTime();
+  const blocks = busyByVenue[venueId] ?? [];
+  const overlaps = blocks.some((b) => {
+    const busyStart = new Date(b.starts_at).getTime();
+    const busyEnd = new Date(b.ends_at).getTime();
+    return reqStart <= busyEnd && busyStart <= reqEnd;
+  });
+  return overlaps ? "conflict" : "clear";
+}
+
+const AVAILABILITY_BADGE: Record<Availability, { label: string; className: string }> = {
+  unconnected: { label: "No calendar connected", className: "bg-slate-100 text-slate-600" },
+  clear: { label: "No known conflicts", className: "bg-green-50 text-green-700" },
+  conflict: { label: "Likely busy those dates", className: "bg-amber-50 text-amber-700" },
+};
+
+export function NewRequestForm({ venues, busyByVenue = {}, connectedVenueIds = [] }: NewRequestFormProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const connected = new Set(connectedVenueIds);
 
   function toggle(id: string) {
     const next = new Set(picked);
@@ -90,11 +132,27 @@ export function NewRequestForm({ venues }: { venues: VenueOption[] }) {
         </div>
         <div>
           <label htmlFor="start_date" className="label">Start date</label>
-          <input id="start_date" name="start_date" type="date" required className="input" />
+          <input
+            id="start_date"
+            name="start_date"
+            type="date"
+            required
+            className="input"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+          />
         </div>
         <div>
           <label htmlFor="end_date" className="label">End date</label>
-          <input id="end_date" name="end_date" type="date" required className="input" />
+          <input
+            id="end_date"
+            name="end_date"
+            type="date"
+            required
+            className="input"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+          />
         </div>
       </div>
 
@@ -106,6 +164,8 @@ export function NewRequestForm({ venues }: { venues: VenueOption[] }) {
         <div className="grid gap-3 sm:grid-cols-2">
           {venues.map((v) => {
             const isPicked = picked.has(v.id);
+            const availability = checkAvailability(v.id, startDate, endDate, busyByVenue, connected);
+            const badge = availability ? AVAILABILITY_BADGE[availability] : null;
             return (
               <label
                 key={v.id}
@@ -123,8 +183,15 @@ export function NewRequestForm({ venues }: { venues: VenueOption[] }) {
                     onChange={() => toggle(v.id)}
                     className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
                   />
-                  <div>
-                    <div className="font-medium text-slate-900">{v.name}</div>
+                  <div className="flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-medium text-slate-900">{v.name}</span>
+                      {badge && (
+                        <span className={["rounded-full px-2 py-0.5 text-[11px] font-medium", badge.className].join(" ")}>
+                          {badge.label}
+                        </span>
+                      )}
+                    </div>
                     <div className="text-xs text-slate-600">
                       Capacity {v.capacity.toLocaleString()} - {v.amenities.join(", ")}
                     </div>

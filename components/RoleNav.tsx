@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { signOutAction } from "@/app/actions/auth";
 import type { UserRole } from "@/lib/types";
 
@@ -24,8 +24,18 @@ export function RoleNav({ email, role }: { email: string; role: UserRole }) {
             <span className="text-sm font-semibold text-slate-900">Fayetteville Booking</span>
           </Link>
           <span className="hidden text-xs text-slate-500 sm:inline">
-            · {ROLE_LABEL[role]} view
+            {String.fromCharCode(183)} {ROLE_LABEL[role]} view
           </span>
+          {role === "venue_manager" && (
+            <Link href="/venue/calendar" className="text-xs font-medium text-brand-700 hover:underline">
+              Calendar sync
+            </Link>
+          )}
+          {role === "cvb_admin" && (
+            <Link href="/admin/availability" className="text-xs font-medium text-brand-700 hover:underline">
+              Availability grid
+            </Link>
+          )}
         </div>
         <div className="flex items-center gap-4">
           <span className="hidden text-sm text-slate-600 sm:inline">{email}</span>

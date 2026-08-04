@@ -1,4 +1,4 @@
-"use server";
+﻿"use server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
@@ -64,7 +64,6 @@ export async function createRequestAction(
     .from("request_venues")
     .insert(rows);
   if (rvError) {
-    // Roll back the parent request so we don't leave an orphaned row.
     await supabase.from("requests").delete().eq("id", request.id);
     return { error: rvError.message };
   }
@@ -76,7 +75,7 @@ export async function createRequestAction(
 interface RespondInput {
   request_id: string;
   venue_id: string;
-  response: "accepted" | "declined";
+  response: "accepted" | "declined" | "tentative";
 }
 export async function respondToVenueAction(
   input: RespondInput,
@@ -98,14 +97,6 @@ export async function respondToVenueAction(
     .eq("request_id", input.request_id)
     .eq("venue_id", input.venue_id);
   if (rvError) return { error: rvError.message };
-  // Status model:
-  //   request_venues.status is the LIVE per-venue response (this is what each
-  //   query and the planner-facing UI derive from).
-  //   requests.status is auto-derived from all request_venues rows by the
-  //   request_venues_status_rollup trigger (see migration 0002). It runs
-  //   as security definer, so it can update requests.status on behalf of a
-  //   venue manager even though RLS restricts direct UPDATEs on requests to
-  //   cvb_admin. No app-layer recompute is needed here.
   revalidatePath("/venue");
   revalidatePath("/admin");
   revalidatePath(`/planner/requests/${input.request_id}`);
